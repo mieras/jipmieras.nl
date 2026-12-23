@@ -36,6 +36,7 @@
 
   <!-- De zichtbare tekst staat in het canvas; deze knoppen liggen er onzichtbaar overheen -->
   <button type="button" class="open" id="music" hidden>Speel muziek</button>
+  <a class="open" id="gifts" target="_blank" rel="noopener" hidden>Cadeautips</a>
   <button type="button" class="open" id="open" popovertarget="settings">Pas aan</button>
 
   <div class="panel" id="settings" popover role="dialog" aria-labelledby="settings-title">
@@ -58,6 +59,11 @@
         </div>
         <p class="note" id="year-note">Zonder jaar laten we de leeftijd weg.</p>
       </fieldset>
+      <div class="f">
+        <label for="list">Verlanglijstje</label>
+        <input id="list" type="text" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://www.lijstje.nl/…" aria-describedby="list-note">
+        <p class="note" id="list-note" role="status"></p>
+      </div>
       <div class="f">
         <label for="url">Link om te delen</label>
         <div class="share">

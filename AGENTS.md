@@ -15,6 +15,7 @@ Lees eerst `README.md` voor context en `CHANGELOG.md` voor recente wijzigingen.
 ## Projectspecifiek
 - Bewust alleen donker, geen light mode.
 - Naam en datum blijven achter de `#` in de URL, zodat ze niet in serverlogs komen. Deelpreviews (Open Graph) zijn daardoor voor elke link gelijk.
+- Het verlanglijstje kan alleen naar lijstje.nl wijzen: in de link staat alleen het pad. Zet geen echt lijstje in `DEFAULT` of de docs.
 - Oude links (`#JIP`, `#OH-SHIT-JIP`, `?naam=`) moeten blijven werken.
 - Nachtjes tellen gaat met kalenderdagen, niet met milliseconden tussen twee lokale tijden (zomertijd).
 - Alles wat in volledig scherm zichtbaar moet zijn, staat binnen `#tv`.

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MELODY, SECONDS, renderMusic } from './site/music.js';
-import { ageText, countText, fromLocation, nextBirthday, toSlug, DEFAULT } from './site/birthday.js';
+import { ageText, countText, fromLocation, listUrl, nextBirthday, parseList, toSlug, DEFAULT } from './site/birthday.js';
 
 const nights = (s, now) => nextBirthday(s, now)?.nights ?? null;
 const next = (nights, age = null) => ({ nights, age });
@@ -40,7 +40,16 @@ test('link heen en terug', () => {
   for (const s of [
     { name: 'Zoë', day: 14, month: 5, year: 2019 }, { name: 'Anne-Marie de Wit', day: 1, month: 12, year: null },
     { name: 'A/B 100%', day: 29, month: 2, year: 2020 }, { name: 'Jan-Piet', day: null, month: null, year: null }, { name: '', day: 3, month: 3, year: null },
-  ]) assert.deepEqual(read('#' + toSlug(s)), s);
+      { name: 'Zoë', day: 14, month: 5, year: 2019, list: 'voorbeeld' }, { name: 'Piet', day: null, month: null, year: null, list: 'a/b-1' },
+  ]) assert.deepEqual(read('#' + toSlug(s)), { list: '', ...s });
+});
+
+test('verlanglijstje', () => {
+  for (const ok of ['https://www.lijstje.nl/voorbeeld', 'http://lijstje.nl/voorbeeld/', ' lijstje.nl/voorbeeld?x=1#y ']) assert.equal(parseList(ok), 'voorbeeld');
+  for (const bad of ['', 'voorbeeld', 'https://www.lijstje.nl/', 'https://lijstje.nl.kwaad.nl/x', 'https://kwaad.nl/lijstje.nl', 'https://lijstje.nl@kwaad.nl/x', 'javascript:alert(1)//lijstje.nl/x']) assert.equal(parseList(bad), '', bad);
+  for (const bad of ['//kwaad.nl', 'https://kwaad.nl', '\\\\kwaad.nl', '"><script>', 'javascript:alert(1)']) assert.equal(read('#Piet/14-05/' + bad).list, '', bad);
+  assert.equal(new URL(listUrl(read('#Piet/14-05/@kwaad.nl/..').list) || 'https://www.lijstje.nl').hostname, 'www.lijstje.nl');
+  assert.equal(listUrl(''), '');
 });
 
 test('oude en kapotte links', () => {

@@ -48,12 +48,13 @@ test.mjs
 | `jipmieras.nl` | Jip, 30 januari 2023 |
 | `jipmieras.nl/#Anne-Marie_de_Wit/14-05-2019` | Eigen naam en datum (`_` = spatie), met leeftijd |
 | `jipmieras.nl/#Anne-Marie_de_Wit/14-05` | Zonder geboortejaar, dus zonder leeftijd |
+| `jipmieras.nl/#Anne-Marie/14-05-2019/voorbeeld` | Met de knop "Cadeautips" naar `lijstje.nl/voorbeeld` |
 | `jipmieras.nl/?feest#Anne-Marie/14-05-2019` | De verjaardag zelf vast bekijken |
 | `jipmieras.nl/#OH-SHIT-JIP`, `jipmieras.nl/?naam=Jip` | Oude vorm, alleen een naam |
 
 ## Privacy en toegankelijkheid
 
-- Naam en datum staan achter de `#` en gaan niet naar de server. Geen cookies, statistiek of externe verzoeken.
+- Naam, datum en verlanglijstje staan achter de `#` en gaan niet naar de server. Geen cookies, statistiek of externe verzoeken.
 - Het geboortejaar is optioneel. Wie het invult, zet het ook in de link.
 - Naam en aantal nachtjes staan ook als gewone tekst in de pagina. Bij `prefers-reduced-motion` start het beeld gepauzeerd.
 
