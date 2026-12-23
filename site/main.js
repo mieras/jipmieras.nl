@@ -11,6 +11,7 @@ if (!screen) document.documentElement.classList.add('no-gl');
 
 // ── Naam en verjaardag ──
 let state = fromLocation(location);
+const preview = new URLSearchParams(location.search).has('feest'); // ?feest: de verjaardag vast bekijken
 
 MONTHS.forEach((m, i) => $('month').add(new Option(m, i + 1)));
 function fillDays() {
@@ -27,15 +28,17 @@ const pageUrl = () => {
 };
 
 function render() {
-  const next = nextBirthday(state);
+  let next = nextBirthday(state);
+  if (preview) next = { age: null, ...next, nights: 0 };
+  const party = next?.nights === 0;
   const count = countText(next), age = ageText(state.name, next);
   $('name').textContent = state.name;
   $('count').textContent = count;
   $('age').textContent = age;
-  document.title = [state.name, count.toLowerCase()].filter(Boolean).join(': ') || 'Hoeveel nachtjes slapen?';
+  document.title = party ? `Gefeliciteerd ${state.name}`.trim() + '!!' : [state.name, count.toLowerCase()].filter(Boolean).join(': ') || 'Hoeveel nachtjes slapen?';
   $('url').value = pageUrl();
   $('status').textContent = '';
-  screen?.setText(state.name, count, age);
+  screen?.setText(state.name, count, age, party);
 }
 
 function load() {
