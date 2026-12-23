@@ -17,10 +17,10 @@ export function createConfetti() {
 
   const ribbon = (x, y, extra) => ({
     x, y,
-    size: rand(2.5, 7), length: rand(2, 5),
-    vx: rand(-.25, .25), vy: rand(.6, 1.8),
-    rotation: rand(0, 2 * Math.PI), spin: rand(.03, .08),
-    flip: rand(0, 2 * Math.PI), flipSpeed: rand(.08, .16),
+    size: rand(5, 13), length: rand(4, 9),
+    vx: rand(-.6, .6), vy: rand(1.8, 4.5),
+    rotation: rand(0, 2 * Math.PI), spin: rand(.04, .11),
+    flip: rand(0, 2 * Math.PI), flipSpeed: rand(.12, .24),
     color: COLORS[Math.floor(Math.random() * COLORS.length)],
     ...extra,
   });
@@ -48,10 +48,10 @@ export function createConfetti() {
     /** Explosie; x en y als fractie van het beeld. */
     burst(x, y) {
       for (let i = 0; i < 60; i++) {
-        const angle = rand(0, 2 * Math.PI), speed = rand(1, 5);
+        const angle = rand(0, 2 * Math.PI), speed = rand(3, 11);
         burst.push(ribbon(x * canvas.width, y * canvas.height, {
           vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
-          drag: rand(.96, .99), gravity: rand(.03, .05), life: rand(2, 4), // life: vervaagt onder 1
+          drag: rand(.96, .99), gravity: rand(.09, .15), life: rand(2, 4), // life: vervaagt onder 1
         }));
       }
       burst = burst.slice(-360);
@@ -63,13 +63,13 @@ export function createConfetti() {
         r.x += r.vx * k; r.y += r.vy * k;
         r.rotation += r.spin * k; r.flip += r.flipSpeed * k;
       }
-      for (const r of ribbons) if (r.y > h + 10) { r.y = -10; r.x = rand(0, w); }
+      for (const r of ribbons) if (r.y > h + 15) { r.y = -15; r.x = rand(0, w); }
       for (const r of burst) {
         const drag = r.drag ** k;
         r.vx *= drag; r.vy = r.vy * drag + r.gravity * k;
         r.life -= .02 * k;
       }
-      burst = burst.filter(r => r.life > 0 && r.y < h + 10);
+      burst = burst.filter(r => r.life > 0 && r.y < h + 15);
       ctx.clearRect(0, 0, w, h);
       ribbons.forEach(draw);
       burst.forEach(draw);
