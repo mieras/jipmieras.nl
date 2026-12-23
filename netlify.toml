@@ -5,6 +5,9 @@
   # exit 0 = build overslaan: alleen docs gewijzigd (zie _standards/DEPLOY.md)
   ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- . ':(exclude)*.md' ':(exclude).github/' ':(exclude).vscode/' && git diff --quiet HEAD^ HEAD -- . ':(exclude)*.md' ':(exclude).github/' ':(exclude).vscode/'"
 
+[build.environment]
+  NODE_VERSION = "22"
+
 [[headers]]
   for = "/*"
   [headers.values]

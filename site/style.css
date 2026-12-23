@@ -43,9 +43,10 @@ button:hover{border-color:var(--ink)}
   position:absolute;left:50%;top:calc(var(--t) + (100% - var(--t) - var(--b))*var(--label,.9));translate:-50% -50%;
   font:400 max(22px,4dvh)/1 var(--pixel);text-transform:uppercase;min-height:48px;padding:8px 20px;border-radius:12px;
   color:transparent;background:none;border:2px solid transparent}
-.open:hover{border-color:var(--bg)}
-.open:focus-visible{outline:3px solid var(--bg);box-shadow:0 0 0 6px var(--ink)}
+/* Hover en focus: het kader staat in het canvas (setFrame in screen.js) */
+html:not(.no-gl) .open:is(:hover,:focus-visible){border-color:transparent;outline-color:transparent}
 .no-gl .open{color:var(--ink);border-color:var(--line)}
+.no-gl .open:hover{border-color:var(--ink)}
 input[type=text],select{border-radius:10px;padding:10px 12px;min-height:48px;width:100%}
 #txt{font:400 20px var(--pixel);text-transform:uppercase}
 input[type=range]{width:100%;accent-color:var(--acc);min-height:32px;margin:0}

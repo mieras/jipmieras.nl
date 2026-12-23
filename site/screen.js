@@ -201,7 +201,7 @@ export function createScreen(cv, getSettings) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
 
-  let name = '', count = '', age = '';
+  let name = '', count = '', age = '', framed = false;
 
   // Grootste lettergrootte die binnen maxW past, met een bovengrens
   function fit(text, maxSize, maxW) {
@@ -240,6 +240,16 @@ export function createScreen(cv, getSettings) {
     const w = tx.measureText(LABEL).width;
     tx.fillRect((W - w) / 2, y + size * .6, w, Math.max(2, size * .1));
 
+    if (framed) {
+      // Pixelkader met afgeknotte hoeken; storing, korrel en kromming komen vanzelf uit de shader
+      const p = 4, fw = Math.round(w / 2 + size) * 2, fh = Math.round(size * .95) * 2;
+      const x0 = Math.round((W - fw) / 2), y0 = Math.round(y - fh / 2) + 2;
+      tx.fillRect(x0 + p, y0, fw - 2 * p, p);
+      tx.fillRect(x0 + p, y0 + fh - p, fw - 2 * p, p);
+      tx.fillRect(x0, y0 + p, p, fh - 2 * p);
+      tx.fillRect(x0 + fw - p, y0 + p, p, fh - 2 * p);
+    }
+
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tc);
     gl.generateMipmap(gl.TEXTURE_2D);
   }
@@ -265,6 +275,12 @@ export function createScreen(cv, getSettings) {
     hue: 0,
     setText(n, c, a) {
       name = n.toLocaleUpperCase('nl'); count = c.toLocaleUpperCase('nl'); age = a.toLocaleUpperCase('nl');
+      drawText();
+    },
+    /** Kader om de knoptekst aan of uit. */
+    setFrame(on) {
+      if (framed === on) return;
+      framed = on;
       drawText();
     },
     /** Waar de knoptekst na de beeldbuis-kromming staat, als fractie van de canvashoogte. */
