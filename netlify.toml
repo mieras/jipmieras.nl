@@ -1,0 +1,17 @@
+# Statische site zonder build: Netlify publiceert de map site/ zoals hij is.
+[build]
+  publish = "site"
+  command = "echo 'Geen build nodig'"
+  # exit 0 = build overslaan: alleen docs gewijzigd (zie _standards/DEPLOY.md)
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- . ':(exclude)*.md' ':(exclude).github/' ':(exclude).vscode/' && git diff --quiet HEAD^ HEAD -- . ':(exclude)*.md' ':(exclude).github/' ':(exclude).vscode/'"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+
+[[headers]]
+  for = "/fonts/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"

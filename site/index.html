@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hoeveel nachtjes slapen?</title>
+<meta name="description" content="Aftellen tot de verjaardag, in nachtjes slapen, op een oude tv met een kapotte VHS-band. Maak er ook een voor iemand anders.">
+<meta name="theme-color" content="#0b0b0c">
+<link rel="canonical" href="https://jipmieras.nl/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/geist-pixel.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:type" content="website">
+<meta property="og:locale" content="nl_NL">
+<meta property="og:url" content="https://jipmieras.nl/">
+<meta property="og:title" content="Hoeveel nachtjes slapen?">
+<meta property="og:description" content="Aftellen tot de verjaardag, in nachtjes slapen.">
+<meta property="og:image" content="https://jipmieras.nl/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Een oude tv met golvende kleuren en de tekst: nachtjes slapen">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/main.js"></script>
+</head>
+<body>
+<main class="tv" id="tv">
+  <canvas id="c" tabindex="0" role="button" aria-label="Start een rimpelgolf in het beeld"></canvas>
+
+  <!-- Zelfde tekst als in het canvas, voor schermlezers en browsers zonder WebGL2 -->
+  <div class="text" id="text">
+    <h1 id="name">Jip</h1>
+    <p id="count"></p>
+    <p id="age"></p>
+  </div>
+
+  <button type="button" class="open" id="open" popovertarget="settings">
+    <svg viewBox="0 0 12 12" width="24" height="24" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 2h6v1H0zM9 2h3v1H9zM7 1h1v3H7zM0 6h2v1H0zM5 6h7v1H5zM3 5h1v3H3zM0 10h7v1H0zM10 10h2v1h-2zM8 9h1v3H8z"/></svg>
+    <span class="sr">Instellingen</span>
+  </button>
+
+  <div class="panel" id="settings" popover role="dialog" aria-labelledby="settings-title">
+    <header>
+      <h2 id="settings-title">Instellingen</h2>
+      <button type="button" class="close" popovertarget="settings" popovertargetaction="hide" aria-label="Sluit instellingen">×</button>
+    </header>
+
+    <form id="form" autocomplete="off">
+      <div class="f">
+        <label for="txt">Naam</label>
+        <input id="txt" type="text" maxlength="32" spellcheck="false">
+      </div>
+      <fieldset>
+        <legend>Verjaardag</legend>
+        <div class="date">
+          <select id="day" aria-label="Dag"><option value="">Dag</option></select>
+          <select id="month" aria-label="Maand"><option value="">Maand</option></select>
+          <input id="year" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="Jaar" aria-label="Geboortejaar, mag leeg blijven" aria-describedby="year-note">
+        </div>
+        <p class="note" id="year-note">Zonder jaar laten we de leeftijd weg.</p>
+      </fieldset>
+      <div class="f">
+        <label for="url">Link om te delen</label>
+        <div class="share">
+          <input id="url" type="text" readonly>
+          <button type="button" class="primary" id="share">Kopieer</button>
+        </div>
+        <p class="note" id="status" role="status"></p>
+      </div>
+
+      <h3 class="visual">Beeld</h3>
+      <div class="sliders visual">
+        <div class="f"><label for="speed">Snelheid</label><input id="speed" type="range" min="0" max="2" step="0.01" value="1"></div>
+        <div class="f"><label for="wave">Golf</label><input id="wave" type="range" min="0" max="2" step="0.01" value="1"></div>
+        <div class="f"><label for="glitch">VHS</label><input id="glitch" type="range" min="0" max="2" step="0.01" value="0.7"></div>
+        <div class="f"><label for="grain">Grain</label><input id="grain" type="range" min="0" max="2" step="0.01" value="1"></div>
+        <div class="f"><label for="crt">CRT</label><input id="crt" type="range" min="0" max="1" step="0.01" value="0.8"></div>
+        <div class="f"><label for="pix">Pixelgrootte</label><input id="pix" type="range" min="1" max="6" step="1" value="2"></div>
+      </div>
+      <div class="row">
+        <button type="button" id="play">Pauze</button>
+        <button type="button" id="shuffle">Andere kleuren</button>
+        <button type="button" id="reset">Normale kleuren</button>
+        <button type="button" id="fs">Volledig scherm</button>
+      </div>
+    </form>
+  </div>
+</main>
+<noscript><p style="position:fixed;inset:auto 0 2rem;text-align:center">Zet JavaScript aan om de nachtjes te tellen.</p></noscript>
+</body>
+</html>

@@ -1,18 +1,8 @@
 {
-  "name": "jipmieras-nl",
   "type": "module",
-  "version": "0.0.1",
+  "private": true,
   "scripts": {
-    "dev": "astro dev",
-    "start": "astro dev",
-    "build": "astro check && astro build",
-    "preview": "astro preview",
-    "astro": "astro"
-  },
-  "dependencies": {
-    "@astrojs/check": "^0.5.0",
-    "astro": "^4.3.5",
-    "matter-attractors": "^0.1.6",
-    "typescript": "^5.3.3"
+    "dev": "python3 -m http.server 4321 -d site",
+    "test": "node --test test.mjs"
   }
 }

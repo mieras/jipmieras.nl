@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">
+  <style>.bg{fill:#0b0b0c}.fg{fill:#7dff5a}@media(prefers-color-scheme:dark){.bg{fill:#7dff5a}.fg{fill:#0b0b0c}}</style>
+  <path class="bg" d="M1 0h14v1h1v14h-1v1H1v-1H0V1h1z"/>
+  <path class="fg" d="M6 3h6v2h-2v7H9v1H5v-1H4v-2h2v1h2V5H6z"/>
+</svg>

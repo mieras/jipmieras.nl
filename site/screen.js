@@ -1,0 +1,296 @@
+// WebGL2-scherm: de VHS-shader plus een tekst-texture met naam en aantal nachtjes.
+
+const VS = `#version 300 es
+in vec2 p;out vec2 vUv;void main(){vUv=p*.5+.5;gl_Position=vec4(p,0,1);}`;
+
+const FS = `#version 300 es
+precision highp float;
+in vec2 vUv;out vec4 o;
+uniform sampler2D uText;
+uniform vec2 uRes;
+uniform float uTime,uWave,uGlitch,uCrt,uGrain,uHue,uPix;
+uniform vec3 uClicks[8];
+
+const vec3 GREEN=vec3(.45,.87,.36),CYAN=vec3(.40,.86,.90),BLUE=vec3(.27,.30,1.),
+           MAG=vec3(1.,.38,.92),ORA=vec3(1.,.63,.38),YEL=vec3(.93,.93,.45);
+
+// PCG-hash op integers: geen zichtbare herhaling of rasterpatronen (de oude fract-hash wel)
+uvec3 pcg(uvec3 v){v=v*1664525u+1013904223u;v.x+=v.y*v.z;v.y+=v.z*v.x;v.z+=v.x*v.y;
+  v^=v>>16u;v.x+=v.y*v.z;v.y+=v.z*v.x;v.z+=v.x*v.y;return v;}
+float h3(vec3 p){return float(pcg(uvec3(ivec3(floor(p)))).x)*(1./4294967295.);}
+float hash(vec2 p){return h3(vec3(p,7.));}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<3;i++){v+=a*noise(p);p*=2.03;a*=.5;}return v;}
+
+// Kleur over de doorsnede van één golffront.
+// s<0 = vóór het front (geel/oranje rand), s=0 = blauwe kern, s>0 = erachter (cyaan, terug naar groen)
+vec3 band(float s){
+  vec3 c=GREEN;
+  c=mix(c,YEL ,smoothstep(-2.3,-1.6,s));
+  c=mix(c,ORA ,smoothstep(-1.6,-1.0,s));
+  c=mix(c,MAG ,smoothstep(-1.0,-.45,s));
+  c=mix(c,BLUE,smoothstep(-.45,-.05,s));
+  c=mix(c,MAG ,smoothstep(.12,.42,s)*.45);
+  c=mix(c,CYAN,smoothstep(.35,.85,s));
+  c=mix(c,GREEN,smoothstep(.85,1.9,s));
+  return c;
+}
+float bmask(float s){return smoothstep(2.4,1.3,abs(s));}
+
+vec3 scene(vec2 p,float asp){
+  float t=uTime;
+  // 1. groene basis met zachte variatie
+  float n=fbm(p*vec2(1.4,2.6)+vec2(0.,t*.05));
+  vec3 col=mix(GREEN,mix(CYAN,YEL,n),.25+.3*n);
+
+  // 2. onder de horizon: spiegeling (water) + lichtzuil
+  float H=-.13,amp=1.;
+  vec2 q=p;
+  if(p.y<H){
+    float dy=H-p.y;
+    q.y=H+dy*1.6;
+    q.x+=(noise(vec2(p.x*4.,p.y*30.-t*.8))-.5)*.14*uWave;
+    amp=smoothstep(.36,.62,noise(vec2(p.x*7.+t*.15,p.y*24.-t*1.3)))*(.95-dy*.7);
+    float pil=exp(-p.x*p.x/(.002+dy*.012))*smoothstep(0.,.06,dy);
+    col=mix(col,mix(ORA,MAG,noise(vec2(p.x*25.,p.y*45.-t*3.))),pil*.75);
+  }
+
+  // 3. klik-rimpels vervormen de ruimte rond hun front
+  for(int i=0;i<8;i++){
+    vec3 c=uClicks[i];float age=t-c.z;
+    if(age<0.||age>9.)continue;
+    vec2 dv=q-c.xy;float r=length(dv),fr=age*.28;
+    float env=exp(-age*.22)*smoothstep(0.,.2,age);
+    q+=dv/(r+1e-3)*sin((r-fr)*45.)*.008*uWave*env*exp(-abs(r-fr)*5.);
+  }
+
+  float streak=(fbm(vec2(q.x*2.5,q.y*70.+t*.3))-.5)*.9*uWave;   // horizontale VHS-rafels
+  float spike=noise(vec2(q.x*48.,q.y*2.5-t*1.8))-.5;               // opstekende 'vlammen'
+
+  // 4. bergvormige golffronten die van boven naar beneden trekken
+  float m=.42-.55*pow(abs(q.x),1.25)+.05*sin(q.x*9.+t*.5)*uWave+.07*(fbm(vec2(q.x*2.5,t*.12))-.5);
+  float F=m-q.y;
+  for(int i=0;i<2;i++){
+    float f=fract(t*.11+float(i)*.5);
+    float d=f*1.55-.15, w=.045+f*.09;
+    float s0=(F-d)/w;
+    float s=s0+streak+spike*smoothstep(.0,-2.2,s0)*1.6;
+    float a=smoothstep(0.,.08,f)*smoothstep(1.,.72,f)*amp;
+    col=mix(col,band(s),a*bmask(s));
+  }
+
+  // 5. klik-rimpels als eigen kleurringen
+  for(int i=0;i<8;i++){
+    vec3 c=uClicks[i];float age=t-c.z;
+    if(age<0.||age>9.)continue;
+    float r=length(q-c.xy),fr=age*.28;
+    float s=(fr-r)/(.035+age*.025)+streak;
+    float a=exp(-age*.22)*smoothstep(0.,.15,age)*(p.y<H?amp:1.);
+    col=mix(col,band(s),a*bmask(s));
+  }
+
+  // 6. tekst: staat stil, gloed + donkere outline + doorschijnende vulling
+  vec2 tu=p/vec2(asp,1.)+.5;
+  vec4 tx=texture(uText,tu);
+  float glo=textureLod(uText,tu,4.).g+textureLod(uText,tu,6.).g*1.5;
+  col=mix(col,ORA,clamp(glo*(.35+spike*.6),0.,.5));
+  col=mix(col,mix(col,vec3(1.,.82,.95),.45),tx.g);
+  col=mix(col,col*.14,tx.r);
+  return col;
+}
+
+vec3 hueRot(vec3 c,float a){vec3 k=vec3(.57735);float co=cos(a);
+  return c*co+cross(k,c)*sin(a)+k*dot(k,c)*(1.-co);}
+
+void main(){
+  vec2 uv=vUv;
+  vec2 cc=uv*2.-1.;
+  cc*=1.+uCrt*.10*dot(cc,cc);                         // beeldbuis-kromming
+  uv=cc*.5+.5;
+  if(any(lessThan(uv,vec2(0)))||any(greaterThan(uv,vec2(1)))){o=vec4(0,0,0,1);return;}
+  vec2 px=uPix/uRes;uv=(floor(uv/px)+.5)*px;           // pixelgrootte
+  float asp=uRes.x/uRes.y, t=uTime;
+  float G=uGlitch;
+
+  // ── Analoge VHS-fouten (vloeiend, geen willekeurig verspringende blokken) ──
+  // a. tracking-wobble: elke lijn schuift een fractie, langzaam golvend
+  uv.x+=(noise(vec2(uv.y*6.,t*1.3))-.5)*.006*G;
+  // b. tracking-band: een storingsband die af en toe langzaam door beeld rolt
+  float by=fract(-t*.045);
+  float bd=uv.y-by;bd-=floor(bd+.5);
+  float bandAmt=smoothstep(.07,0.,abs(bd))*smoothstep(.15,.6,noise(vec2(floor(t*.045),3.)))*G;
+  uv.x+=(noise(vec2(uv.y*260.,t*30.))-.5)*.035*bandAmt;
+  // c. head-switching: onderste lijnen trekken scheef, zoals bij een echte band
+  float hs=smoothstep(.045,.0,uv.y)*G;
+  uv.x+=hs*(.02+.015*noise(vec2(uv.y*90.,t*8.)));
+
+  vec2 p=(uv-.5)*vec2(asp,1.);
+  // d. chroma-bleed: helderheid blijft scherp, kleur smeert naar rechts uit (VHS-kleursignaal heeft weinig bandbreedte)
+  float bl=(.4+G)*min(asp,1.);                         // op een staand scherm minder, anders is de tekst onleesbaar
+  vec3 c0=scene(p,asp);
+  vec3 c1=scene(p-vec2(.012,0.)*bl,asp);
+  vec3 c2=scene(p-vec2(.026,0.)*bl,asp);
+  const mat3 toYIQ=mat3(.299,.596,.211, .587,-.274,-.523, .114,-.322,.312);
+  const mat3 toRGB=mat3(1.,1.,1., .956,-.272,-1.106, .621,-.647,1.703);
+  vec3 y0=toYIQ*c0, ys=toYIQ*(c0*.45+c1*.35+c2*.2);
+  vec3 col=toRGB*vec3(y0.x*.85+ys.x*.15,ys.yz);
+  col=mix(vec3(dot(col,vec3(.3,.59,.11))),col,1.18); // iets meer verzadiging terug
+  col=hueRot(col,uHue);
+  col+=col*col*.15;                                    // zachte bloom
+
+  // e. ruis + lichte witte flitsjes in de tracking-band
+  float fr=floor(t*30.);
+  vec2 sp=floor(gl_FragCoord.xy);                 // canvas = 1 css-pixel per pixel
+  col+=bandAmt*(h3(vec3(sp.x*.25,sp.y,fr))-.35)*.5;
+  col+=hs*(h3(vec3(sp,fr+3.))-.5)*.4;
+
+  // CRT: zachte scanlines + vignet (geen hard pixelmasker meer → geen moiré)
+  col*=1.-uCrt*.12*(.5+.5*sin(sp.y*2.1));
+  col*=mix(1.,smoothstep(1.7,.55,length(cc)),uCrt);
+
+  // f. filmkorrel: per pixel én per frame uniek, gauss-achtig, sterkst in middentonen
+  float g=(h3(vec3(sp,fr))+h3(vec3(sp,fr+101.))+h3(vec3(sp,fr+211.)))/3.-.5;
+  float clump=noise(sp*.45+vec2(fr*13.7,fr*5.3))-.5;  // grovere klonten
+  float lum=dot(col,vec3(.3,.59,.11));
+  float mid=1.-abs(lum-.55)*1.2;
+  col*=1.06;
+  col+=(g*.32+clump*.08)*uGrain*mid;
+  col+=(vec3(h3(vec3(sp,fr+7.)),h3(vec3(sp,fr+13.)),h3(vec3(sp,fr+29.)))-.5)*.035*uGrain; // kleurruis
+  o=vec4(clamp(col,0.,1.),1);
+}`;
+
+
+const FAM = '"Geist Pixel",ui-monospace,"Courier New",monospace';
+const UNIFORMS = ['uRes', 'uTime', 'uWave', 'uGlitch', 'uCrt', 'uGrain', 'uHue', 'uPix', 'uText', 'uClicks'];
+
+/** @param {() => {speed,wave,glitch,grain,crt,pix}} getSettings  Geeft null terug zonder WebGL2. */
+export function createScreen(cv, getSettings) {
+  const gl = cv.getContext('webgl2', { antialias: false });
+  if (!gl) return null;
+
+  const program = gl.createProgram();
+  for (const [type, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, src);
+    gl.compileShader(shader);
+    gl.attachShader(program, shader);
+  }
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    console.error(gl.getProgramInfoLog(program), ...gl.getAttachedShaders(program).map(s => gl.getShaderInfoLog(s)));
+    return null;
+  }
+  gl.useProgram(program);
+  const U = Object.fromEntries(UNIFORMS.map(n => [n, gl.getUniformLocation(program, n)]));
+
+  // Eén driehoek die het hele scherm vult
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(program, 'p');
+  gl.enableVertexAttribArray(loc);
+  gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+  // Tekst-texture: outline in rood kanaal, vulling in groen
+  const tc = document.createElement('canvas'), tx = tc.getContext('2d');
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+
+  let name = '', count = '', age = '';
+
+  // Grootste lettergrootte die binnen maxW past, met een bovengrens
+  function fit(text, maxSize, maxW) {
+    tx.font = `400 100px ${FAM}`;
+    return Math.min(maxSize, 100 * maxW / (tx.measureText(text).width || 1));
+  }
+  function line(text, size, y) {
+    tx.font = `400 ${size}px ${FAM}`;
+    tx.lineWidth = Math.max(2, size * .07);
+    tx.strokeText(text, tc.width / 2, y);
+    tx.fillText(text, tc.width / 2, y);
+  }
+  function drawText() {
+    const W = tc.width = cv.width, H = tc.height = cv.height;
+    tx.fillStyle = '#000'; tx.fillRect(0, 0, W, H);
+    tx.textAlign = 'center'; tx.textBaseline = 'middle'; tx.lineJoin = 'miter';
+    tx.strokeStyle = '#f00'; tx.fillStyle = '#0f0';
+
+    const big = fit(name || ' ', H * .15, W * (W < H ? .8 : .62));
+    line(name, big, H * .5);
+
+    if (count) {
+      // Klein, dus massief donker (alleen het outline-kanaal): leesbaar op alle kleuren.
+      tx.fillStyle = '#f00';
+      // Op een staand scherm over twee regels, anders wordt de tekst te klein
+      const cut = W < H ? count.indexOf(' ', count.length / 3) : -1;
+      const lines = cut > 0 ? [count.slice(0, cut), count.slice(cut + 1)] : [count];
+      if (age) lines.push(age);
+      const size = Math.min(...lines.map(l => fit(l, Math.max(26, H * .055), W * .8)));
+      lines.forEach((l, i) => line(l, size, H * .5 + big * .5 + size * (1.3 + i * 1.3)));
+    }
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tc);
+    gl.generateMipmap(gl.TEXTURE_2D);
+  }
+
+  // Eén canvaspixel per css-pixel: korrel en blokjes zijn toch niet kleiner,
+  // en op telefoons scheelt het een factor 4 aan rekenwerk.
+  function resize() {
+    const w = Math.max(80, cv.clientWidth), h = Math.max(60, cv.clientHeight);
+    if (cv.width === w && cv.height === h) return;
+    cv.width = w; cv.height = h;
+    gl.viewport(0, 0, w, h);
+    drawText();
+  }
+  new ResizeObserver(resize).observe(cv);
+  resize();
+  document.fonts.load(`400 40px ${FAM}`).then(drawText, () => {});
+
+  let t = 0, last = performance.now(), next = 0;
+  const clicks = new Float32Array(24).fill(-100);
+
+  const screen = {
+    playing: true,
+    hue: 0,
+    setText(n, c, a) {
+      name = n.toLocaleUpperCase('nl'); count = c.toLocaleUpperCase('nl'); age = a.toLocaleUpperCase('nl');
+      drawText();
+    },
+    /** Rimpelgolf; zonder positie vanuit het midden. */
+    ripple(clientX, clientY) {
+      let x = 0, y = 0;
+      if (clientX !== undefined) {
+        // klikpositie → scènecoördinaten, met dezelfde beeldbuis-kromming als de shader
+        const r = cv.getBoundingClientRect(), k = getSettings().crt * .1;
+        x = (clientX - r.left) / r.width * 2 - 1;
+        y = 1 - (clientY - r.top) / r.height * 2;
+        const f = 1 + k * (x * x + y * y);
+        x *= f * .5 * r.width / r.height; y *= f * .5;
+      }
+      clicks.set([x, y, t], next * 3);
+      next = (next + 1) % 8;
+    },
+  };
+
+  requestAnimationFrame(function frame(now) {
+    const s = getSettings();
+    if (screen.playing) t += Math.min(.1, (now - last) / 1000) * s.speed;
+    last = now;
+    gl.uniform2f(U.uRes, cv.width, cv.height);
+    gl.uniform1f(U.uTime, t);
+    gl.uniform1f(U.uWave, s.wave);
+    gl.uniform1f(U.uGlitch, s.glitch);
+    gl.uniform1f(U.uCrt, s.crt);
+    gl.uniform1f(U.uGrain, s.grain);
+    gl.uniform1f(U.uHue, screen.hue);
+    gl.uniform1f(U.uPix, s.pix);
+    gl.uniform3fv(U.uClicks, clicks);
+    gl.uniform1i(U.uText, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    requestAnimationFrame(frame);
+  });
+  return screen;
+}
