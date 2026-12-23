@@ -1,7 +1,7 @@
 // Naam + verjaardag: aftellen en vertalen van/naar de link.
 // De gegevens staan achter de # en gaan dus nooit naar de server.
 
-export const DEFAULT = { name: 'Jip', day: 28, month: 1, year: 2023 };
+export const DEFAULT = { name: 'Jip', day: 30, month: 1, year: 2023 };
 export const MONTHS = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
 const MAX_NAME = 32;
 

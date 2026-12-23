@@ -10,10 +10,10 @@ const at = (...a) => new Date(...a);
 const read = (hash, search = '') => fromLocation({ hash, search });
 
 test('nachtjes', () => {
-  assert.equal(nights(DEFAULT, at(2026, 11, 23, 23, 59)), 36);
-  assert.equal(nights(DEFAULT, at(2027, 0, 27, 12)), 1);
-  assert.equal(nights(DEFAULT, at(2027, 0, 28, 0, 1)), 0);
-  assert.equal(nights(DEFAULT, at(2027, 0, 29)), 364);
+  assert.equal(nights(DEFAULT, at(2026, 11, 23, 23, 59)), 38);
+  assert.equal(nights(DEFAULT, at(2027, 0, 29, 12)), 1);
+  assert.equal(nights(DEFAULT, at(2027, 0, 30, 0, 1)), 0);
+  assert.equal(nights(DEFAULT, at(2027, 0, 31)), 364);
   assert.equal(nights({ day: 1, month: 4 }, at(2027, 2, 27)), 5); // over de zomertijd heen
   assert.equal(nights({ day: 29, month: 2 }, at(2027, 1, 28)), 1); // geen schrikkeljaar: 1 maart
   assert.equal(nights({ day: 29, month: 2 }, at(2028, 1, 28)), 1);
@@ -30,8 +30,8 @@ test('tekst', () => {
 test('leeftijd', () => {
   const age = (s, now) => ageText('Jip', nextBirthday(s, now));
   assert.equal(age(DEFAULT, at(2026, 11, 23)), 'Jip wordt 4');
-  assert.equal(age(DEFAULT, at(2027, 0, 28)), '4 jaar!');
-  assert.equal(age(DEFAULT, at(2027, 0, 29)), 'Jip wordt 5');
+  assert.equal(age(DEFAULT, at(2027, 0, 30)), '4 jaar!');
+  assert.equal(age(DEFAULT, at(2027, 0, 31)), 'Jip wordt 5');
   assert.equal(age({ ...DEFAULT, year: null }, at(2026, 11, 23)), '');
   assert.equal(age({ day: 31, month: 12, year: 2026 }, at(2026, 11, 23)), ''); // nog niet geboren
 });

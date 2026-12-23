@@ -6,7 +6,7 @@
 |---|---|
 | **Klant** | Privéproject |
 | **Bedrijf** | MIERAS |
-| **Status** | WIP (domein wijst nog niet naar Netlify) |
+| **Status** | Live |
 | **Live** | https://jipmieras.nl |
 | **Netlify** | team MIERAS, site `jipmieras` |
 | **CMS** | geen |
@@ -45,7 +45,7 @@ test.mjs
 
 | Link | Resultaat |
 |---|---|
-| `jipmieras.nl` | Jip, 28 januari 2023 |
+| `jipmieras.nl` | Jip, 30 januari 2023 |
 | `jipmieras.nl/#Anne-Marie_de_Wit/14-05-2019` | Eigen naam en datum (`_` = spatie), met leeftijd |
 | `jipmieras.nl/#Anne-Marie_de_Wit/14-05` | Zonder geboortejaar, dus zonder leeftijd |
 | `jipmieras.nl/?feest#Anne-Marie/14-05-2019` | De verjaardag zelf vast bekijken |
