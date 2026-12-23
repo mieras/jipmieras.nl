@@ -162,6 +162,7 @@ void main(){
 
 
 const FAM = '"Geist Pixel",ui-monospace,"Courier New",monospace';
+const LABEL = 'PAS AAN', LABEL_Y = .8; // hoogte onder het midden, 1 = onderrand
 const UNIFORMS = ['uRes', 'uTime', 'uWave', 'uGlitch', 'uCrt', 'uGrain', 'uHue', 'uPix', 'uText', 'uClicks'];
 
 /** @param {() => {speed,wave,glitch,grain,crt,pix}} getSettings  Geeft null terug zonder WebGL2. */
@@ -232,6 +233,13 @@ export function createScreen(cv, getSettings) {
       const size = Math.min(...lines.map(l => fit(l, Math.max(26, H * .055), W * .8)));
       lines.forEach((l, i) => line(l, size, H * .5 + big * .5 + size * (1.3 + i * 1.3)));
     }
+    // Tekst van de knop, met een streep eronder
+    const size = Math.max(22, H * .04), y = H * (.5 + LABEL_Y / 2);
+    tx.fillStyle = '#f00';
+    line(LABEL, size, y);
+    const w = tx.measureText(LABEL).width;
+    tx.fillRect((W - w) / 2, y + size * .6, w, Math.max(2, size * .1));
+
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tc);
     gl.generateMipmap(gl.TEXTURE_2D);
   }
@@ -258,6 +266,12 @@ export function createScreen(cv, getSettings) {
     setText(n, c, a) {
       name = n.toLocaleUpperCase('nl'); count = c.toLocaleUpperCase('nl'); age = a.toLocaleUpperCase('nl');
       drawText();
+    },
+    /** Waar de knoptekst na de beeldbuis-kromming staat, als fractie van de canvashoogte. */
+    labelTop() {
+      let y = LABEL_Y;
+      for (let i = 0; i < 8; i++) y = LABEL_Y / (1 + getSettings().crt * .1 * y * y);
+      return .5 + y / 2;
     },
     /** Rimpelgolf; zonder positie vanuit het midden. */
     ripple(clientX, clientY) {

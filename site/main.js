@@ -100,6 +100,11 @@ if (screen) {
   cv.addEventListener('keydown', e => {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ripple(); }
   });
+  // De onzichtbare knop volgt de tekst in het beeld; de kromming hangt af van CRT
+  const placeButton = () => $('tv').style.setProperty('--label', screen.labelTop());
+  $('crt').addEventListener('input', placeButton);
+  placeButton();
+
   $('play').addEventListener('click', () => setPlay(!screen.playing));
   $('shuffle').addEventListener('click', () => { screen.hue = Math.random() * 6.2832; });
   $('reset').addEventListener('click', () => { screen.hue = 0; });

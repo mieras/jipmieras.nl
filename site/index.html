@@ -34,15 +34,13 @@
     <p id="age"></p>
   </div>
 
-  <button type="button" class="open" id="open" popovertarget="settings">
-    <svg viewBox="0 0 12 12" width="24" height="24" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 2h6v1H0zM9 2h3v1H9zM7 1h1v3H7zM0 6h2v1H0zM5 6h7v1H5zM3 5h1v3H3zM0 10h7v1H0zM10 10h2v1h-2zM8 9h1v3H8z"/></svg>
-    <span class="sr">Instellingen</span>
-  </button>
+  <!-- De zichtbare tekst staat in het canvas; deze knop ligt er onzichtbaar overheen -->
+  <button type="button" class="open" id="open" popovertarget="settings">Pas aan</button>
 
   <div class="panel" id="settings" popover role="dialog" aria-labelledby="settings-title">
     <header>
-      <h2 id="settings-title">Instellingen</h2>
-      <button type="button" class="close" popovertarget="settings" popovertargetaction="hide" aria-label="Sluit instellingen">×</button>
+      <h2 id="settings-title">Pas aan</h2>
+      <button type="button" class="close" popovertarget="settings" popovertargetaction="hide" aria-label="Sluiten">×</button>
     </header>
 
     <form id="form" autocomplete="off">
