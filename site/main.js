@@ -1,4 +1,4 @@
-import { DEFAULT, MONTHS, ageText, countText, daysInMonth, fromLocation, nextBirthday, toSlug, validYear } from './birthday.js';
+import { DEFAULT, MONTHS, ageText, countText, daysInMonth, fromLocation, listUrl, nextBirthday, parseList, showGifts, toSlug, validYear } from './birthday.js';
 import { createScreen } from './screen.js';
 import { createPlayer } from './music.js';
 import './cursors.js';
@@ -11,7 +11,7 @@ const screen = createScreen(cv, () => Object.fromEntries(SLIDERS.map(id => [id, 
 if (!screen) document.documentElement.classList.add('no-gl');
 
 // ── Knoppen in het tv-beeld: de tekst staat in het canvas, de echte knop ligt er onzichtbaar overheen ──
-const tvButtons = () => [$('music'), $('open')].filter(b => !b.hidden);
+const tvButtons = () => [$('music'), $('gifts'), $('open')].filter(b => !b.hidden);
 function drawButtons() {
   screen?.setLabels(tvButtons().map(b => ({
     text: b.textContent,
@@ -58,10 +58,22 @@ function render() {
   $('url').value = pageUrl();
   $('status').textContent = '';
   screen?.setText(state.name, count, age, party);
+  if (state.list) $('gifts').href = listUrl(state.list);
+  const gifts = showGifts(state.list, next);
+  if ($('gifts').hidden === gifts) {
+    $('gifts').hidden = !gifts;
+    drawButtons();
+  }
   if ($('music').hidden === party) {
     $('music').hidden = !party;
     setMusic(false);
   }
+}
+
+function checkList() {
+  const wrong = $('list').value.trim() !== '' && !parseList($('list').value);
+  $('list').setAttribute('aria-invalid', wrong);
+  $('list-note').textContent = wrong ? 'Vul een link van lijstje.nl in.' : 'Mag leeg blijven. De knop Cadeautips verschijnt vanaf 30 nachtjes voor de verjaardag.';
 }
 
 function load() {
@@ -69,12 +81,14 @@ function load() {
   $('txt').value = state.name;
   $('month').value = state.month ?? '';
   $('year').value = state.year ?? '';
+  $('list').value = listUrl(state.list);
+  checkList();
   fillDays();
   render();
 }
 
 function edit() {
-  state = { name: $('txt').value.trim(), day: +$('day').value || null, month: +$('month').value || null, year: validYear(+$('year').value) };
+  state = { name: $('txt').value.trim(), day: +$('day').value || null, month: +$('month').value || null, year: validYear(+$('year').value), list: parseList($('list').value) };
   fillDays();
   render();
   history.replaceState(null, '', pageUrl()); // geen hashchange, dus geen lus
@@ -82,6 +96,7 @@ function edit() {
 
 $('txt').addEventListener('input', edit);
 $('year').addEventListener('input', edit);
+$('list').addEventListener('input', () => { edit(); checkList(); });
 $('day').addEventListener('change', edit);
 $('month').addEventListener('change', edit);
 addEventListener('hashchange', load);
@@ -134,7 +149,7 @@ if (screen) {
   $('crt').addEventListener('input', screen.onlayout);
 
   // Kader in het beeld bij hover, toetsenbordfocus en zolang het paneel open is
-  for (const id of ['open', 'music']) {
+  for (const id of ['open', 'gifts', 'music']) {
     for (const type of ['pointerenter', 'pointerleave', 'focus', 'blur']) $(id).addEventListener(type, drawButtons);
   }
   $('settings').addEventListener('toggle', drawButtons);

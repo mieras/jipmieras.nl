@@ -17,6 +17,6 @@ const CROSS=['......111','......121','......121','......121','......121','......
 
 const style = document.createElement('style');
 style.textContent = `html,label,select,input[type=range]{cursor:${pixCursor(ARROW,0,0,'default')}}
-button{cursor:${pixCursor(HAND,5,0,'pointer')}}
+a,button{cursor:${pixCursor(HAND,5,0,'pointer')}}
 #c{cursor:${pixCursor(CROSS,7,5,'crosshair')}}`;
 document.head.append(style);

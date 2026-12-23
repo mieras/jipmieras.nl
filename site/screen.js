@@ -230,14 +230,20 @@ export function createScreen(cv, getSettings) {
     tx.strokeText(text, x, y);
     tx.fillText(text, x, y);
   }
-  function drawLabels(W, H) {
+  // Op een staand scherm, of als ze niet naast elkaar passen, staan de knopteksten onder elkaar
+  function layoutLabels(W, H) {
     const size = Math.max(22, H * .04), gap = size * 2.6;
     tx.font = `400 ${size}px ${FAM}`;
     const widths = labels.map(l => tx.measureText(l.text).width);
-    let left = (W - widths.reduce((a, b) => a + b, 0) - gap * (labels.length - 1)) / 2;
+    const total = widths.reduce((a, b) => a + b, 0) + gap * (labels.length - 1);
+    return { size, gap, widths, total, stacked: W < H || total > W * .85 };
+  }
+  function drawLabels(W, H, { size, gap, widths, total, stacked }) {
+    tx.font = `400 ${size}px ${FAM}`;
+    let left = (W - total) / 2;
     tx.fillStyle = '#f00';
     labels.forEach((l, i) => {
-      const w = widths[i], stacked = W < H;
+      const w = widths[i];
       const cx = stacked ? W / 2 : left + w / 2;
       const y = H * (.5 + LABEL_Y / 2) - (stacked ? (labels.length - 1 - i) * size * 2.4 : 0);
       left += w + gap;
@@ -260,17 +266,20 @@ export function createScreen(cv, getSettings) {
     tx.textAlign = 'center'; tx.textBaseline = 'middle'; tx.lineJoin = 'miter';
     tx.strokeStyle = '#f00'; tx.fillStyle = '#0f0';
 
+    // Elke extra knop onder elkaar schuift de tekst een stukje omhoog
+    const layout = layoutLabels(W, H);
+    const mid = H * (.5 - (layout.stacked ? Math.max(0, labels.length - 1) * .05 : 0));
     const big = fit(name || ' ', H * .15, W * (W < H ? .8 : .62));
-    line(name, big, H * .5);
+    line(name, big, mid);
 
     if (party) {
       // Felicitatie boven de naam, leeftijd eronder
       const size = fit(count, H * .1, W * .8);
       tx.fillStyle = '#f00';
-      line(count, size, H * .5 - big * .5 - size * .9);
+      line(count, size, mid - big * .5 - size * .9);
       if (age) {
         const small = fit(age, Math.max(30, H * .07), W * .8);
-        line(age, small, H * .5 + big * .5 + small * 1.1);
+        line(age, small, mid + big * .5 + small * 1.1);
       }
     } else if (count) {
       // Klein, dus massief donker (alleen het outline-kanaal): leesbaar op alle kleuren.
@@ -280,9 +289,9 @@ export function createScreen(cv, getSettings) {
       const lines = cut > 0 ? [count.slice(0, cut), count.slice(cut + 1)] : [count];
       if (age) lines.push(age);
       const size = Math.min(...lines.map(l => fit(l, Math.max(26, H * .055), W * .8)));
-      lines.forEach((l, i) => line(l, size, H * .5 + big * .5 + size * (1.3 + i * 1.3)));
+      lines.forEach((l, i) => line(l, size, mid + big * .5 + size * (1.3 + i * 1.3)));
     }
-    drawLabels(W, H);
+    drawLabels(W, H, layout);
 
     gl.activeTexture(gl.TEXTURE0);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tc);

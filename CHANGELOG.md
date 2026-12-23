@@ -6,6 +6,7 @@ Format gebaseerd op [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/).
 ## [Unreleased]
 
 ### Toegevoegd
+- Verlanglijstje van lijstje.nl in te vullen bij "Pas aan". De knop "Cadeautips" verschijnt alleen als er een lijstje in de link staat, van 30 nachtjes voor de verjaardag tot en met de dag zelf
 - Op de dag zelf: 8-bit "Happy Birthday" via de knop "Speel muziek" in het tv-beeld
 - Op de dag zelf: "Gefeliciteerd!!" met naam en leeftijd, en confetti in het tv-beeld. Klikken geeft een explosie. Vooraf te bekijken met `?feest`
 
