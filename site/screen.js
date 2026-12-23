@@ -167,7 +167,7 @@ void main(){
 
 
 const FAM = '"Geist Pixel",ui-monospace,"Courier New",monospace';
-const LABEL = 'PAS AAN', LABEL_Y = .8; // hoogte onder het midden, 1 = onderrand
+const LABEL_Y = .8; // hoogte onder het midden, 1 = onderrand
 const UNIFORMS = ['uRes', 'uTime', 'uWave', 'uGlitch', 'uCrt', 'uGrain', 'uHue', 'uPix', 'uText', 'uClicks', 'uConfetti', 'uParty'];
 
 /** @param {() => {speed,wave,glitch,grain,crt,pix}} getSettings  Geeft null terug zonder WebGL2. */
@@ -217,18 +217,42 @@ export function createScreen(cv, getSettings) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
 
-  let name = '', count = '', age = '', framed = false, party = false;
+  let name = '', count = '', age = '', labels = [], party = false;
 
   // Grootste lettergrootte die binnen maxW past, met een bovengrens
   function fit(text, maxSize, maxW) {
     tx.font = `400 100px ${FAM}`;
     return Math.min(maxSize, 100 * maxW / (tx.measureText(text).width || 1));
   }
-  function line(text, size, y) {
+  function line(text, size, y, x = tc.width / 2) {
     tx.font = `400 ${size}px ${FAM}`;
     tx.lineWidth = Math.max(2, size * .07);
-    tx.strokeText(text, tc.width / 2, y);
-    tx.fillText(text, tc.width / 2, y);
+    tx.strokeText(text, x, y);
+    tx.fillText(text, x, y);
+  }
+  function drawLabels(W, H) {
+    const size = Math.max(22, H * .04), gap = size * 2.6;
+    tx.font = `400 ${size}px ${FAM}`;
+    const widths = labels.map(l => tx.measureText(l.text).width);
+    let left = (W - widths.reduce((a, b) => a + b, 0) - gap * (labels.length - 1)) / 2;
+    tx.fillStyle = '#f00';
+    labels.forEach((l, i) => {
+      const w = widths[i], stacked = W < H;
+      const cx = stacked ? W / 2 : left + w / 2;
+      const y = H * (.5 + LABEL_Y / 2) - (stacked ? (labels.length - 1 - i) * size * 2.4 : 0);
+      left += w + gap;
+      l.x = cx / W * 2 - 1; l.y = y / H * 2 - 1; // -1..1, voor labelPositions
+      line(l.text, size, y, cx);
+      tx.fillRect(cx - w / 2, y + size * .6, w, Math.max(2, size * .1));
+      if (!l.framed) return;
+      // Pixelkader met afgeknotte hoeken; storing, korrel en kromming komen vanzelf uit de shader
+      const p = 4, fw = Math.round(w / 2 + size) * 2, fh = Math.round(size * .95) * 2;
+      const x0 = Math.round(cx - fw / 2), y0 = Math.round(y - fh / 2) + 2;
+      tx.fillRect(x0 + p, y0, fw - 2 * p, p);
+      tx.fillRect(x0 + p, y0 + fh - p, fw - 2 * p, p);
+      tx.fillRect(x0, y0 + p, p, fh - 2 * p);
+      tx.fillRect(x0 + fw - p, y0 + p, p, fh - 2 * p);
+    });
   }
   function drawText() {
     const W = tc.width = cv.width, H = tc.height = cv.height;
@@ -258,26 +282,12 @@ export function createScreen(cv, getSettings) {
       const size = Math.min(...lines.map(l => fit(l, Math.max(26, H * .055), W * .8)));
       lines.forEach((l, i) => line(l, size, H * .5 + big * .5 + size * (1.3 + i * 1.3)));
     }
-    // Tekst van de knop, met een streep eronder
-    const size = Math.max(22, H * .04), y = H * (.5 + LABEL_Y / 2);
-    tx.fillStyle = '#f00';
-    line(LABEL, size, y);
-    const w = tx.measureText(LABEL).width;
-    tx.fillRect((W - w) / 2, y + size * .6, w, Math.max(2, size * .1));
-
-    if (framed) {
-      // Pixelkader met afgeknotte hoeken; storing, korrel en kromming komen vanzelf uit de shader
-      const p = 4, fw = Math.round(w / 2 + size) * 2, fh = Math.round(size * .95) * 2;
-      const x0 = Math.round((W - fw) / 2), y0 = Math.round(y - fh / 2) + 2;
-      tx.fillRect(x0 + p, y0, fw - 2 * p, p);
-      tx.fillRect(x0 + p, y0 + fh - p, fw - 2 * p, p);
-      tx.fillRect(x0, y0 + p, p, fh - 2 * p);
-      tx.fillRect(x0 + fw - p, y0 + p, p, fh - 2 * p);
-    }
+    drawLabels(W, H);
 
     gl.activeTexture(gl.TEXTURE0);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tc);
     gl.generateMipmap(gl.TEXTURE_2D);
+    screen.onlayout?.();
   }
 
   // Eén canvaspixel per css-pixel: korrel en blokjes zijn toch niet kleiner,
@@ -290,9 +300,6 @@ export function createScreen(cv, getSettings) {
     confetti.resize(w, h);
     drawText();
   }
-  new ResizeObserver(resize).observe(cv);
-  resize();
-  document.fonts.load(`400 40px ${FAM}`).then(drawText, () => {});
 
   let t = 0, last = performance.now(), next = 0;
   const clicks = new Float32Array(24).fill(-100);
@@ -300,6 +307,7 @@ export function createScreen(cv, getSettings) {
   const screen = {
     playing: true,
     hue: 0,
+    onlayout: null, // aangeroepen als de knopteksten verschuiven
     /** Met isParty verschijnt c als felicitatie boven de naam en valt er confetti. */
     setText(n, c, a, isParty) {
       if (isParty && !party) { confetti.burst(.25, .35); confetti.burst(.75, .35); }
@@ -307,17 +315,19 @@ export function createScreen(cv, getSettings) {
       name = n.toLocaleUpperCase('nl'); count = c.toLocaleUpperCase('nl'); age = a.toLocaleUpperCase('nl');
       drawText();
     },
-    /** Kader om de knoptekst aan of uit. */
-    setFrame(on) {
-      if (framed === on) return;
-      framed = on;
+    /** Knopteksten onderin: [{ text, framed }]. Naast elkaar, of onder elkaar op een staand scherm. */
+    setLabels(next) {
+      labels = next.map(l => ({ ...l, text: l.text.toLocaleUpperCase('nl') }));
       drawText();
     },
-    /** Waar de knoptekst na de beeldbuis-kromming staat, als fractie van de canvashoogte. */
-    labelTop() {
-      let y = LABEL_Y;
-      for (let i = 0; i < 8; i++) y = LABEL_Y / (1 + getSettings().crt * .1 * y * y);
-      return .5 + y / 2;
+    /** Waar elke knoptekst na de beeldbuis-kromming staat, als fractie van het canvas. */
+    labelPositions() {
+      const k = getSettings().crt * .1;
+      return labels.map(({ x: tx = 0, y: ty = LABEL_Y }) => {
+        let x = tx, y = ty;
+        for (let i = 0; i < 10; i++) { const f = 1 + k * (x * x + y * y); x = tx / f; y = ty / f; }
+        return { x: .5 + x / 2, y: .5 + y / 2 };
+      });
     },
     /** Rimpelgolf; zonder positie vanuit het midden. */
     ripple(clientX, clientY) {
@@ -335,6 +345,10 @@ export function createScreen(cv, getSettings) {
       next = (next + 1) % 8;
     },
   };
+
+  new ResizeObserver(resize).observe(cv);
+  resize();
+  document.fonts.load(`400 40px ${FAM}`).then(drawText, () => {});
 
   requestAnimationFrame(function frame(now) {
     const s = getSettings();

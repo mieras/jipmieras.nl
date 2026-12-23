@@ -36,6 +36,7 @@ site/            Wordt zo gepubliceerd
   birthday.js    Nachtjes tellen, link lezen en maken
   screen.js      Shader en tekst op het scherm
   confetti.js    Confetti voor op de dag zelf
+  music.js       8-bit "Happy Birthday", ter plekke uitgerekend
   cursors.js     Pixel-cursors
 test.mjs
 ```
