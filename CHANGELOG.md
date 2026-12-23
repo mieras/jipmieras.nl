@@ -5,6 +5,12 @@ Format gebaseerd op [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/).
 
 ## [Unreleased]
 
+### Gewijzigd
+- De rand om "Pas aan" zit nu in het tv-beeld, met storing, korrel en bolling
+
+### Onderhoud
+- `NODE_VERSION = "22"` in `netlify.toml`
+
 ## [2026-12-23]
 
 ### Toegevoegd

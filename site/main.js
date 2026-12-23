@@ -105,6 +105,11 @@ if (screen) {
   $('crt').addEventListener('input', placeButton);
   placeButton();
 
+  // Kader in het beeld bij hover, toetsenbordfocus en zolang het paneel open is
+  const updateFrame = () => screen.setFrame($('open').matches(':hover, :focus-visible') || $('settings').matches(':popover-open'));
+  for (const type of ['pointerenter', 'pointerleave', 'focus', 'blur']) $('open').addEventListener(type, updateFrame);
+  $('settings').addEventListener('toggle', updateFrame);
+
   $('play').addEventListener('click', () => setPlay(!screen.playing));
   $('shuffle').addEventListener('click', () => { screen.hue = Math.random() * 6.2832; });
   $('reset').addEventListener('click', () => { screen.hue = 0; });
