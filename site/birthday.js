@@ -45,6 +45,8 @@ export function parseList(input) {
     return /^(www\.)?lijstje\.nl$/.test(hostname) ? listPath(pathname.replace(/^\/+|\/+$/g, '')) : '';
   } catch { return ''; }
 }
+/** Cadeautips zijn te zien van 30 nachtjes ervoor tot en met de dag zelf. Zonder datum valt er niets af te tellen: dan altijd. */
+export const showGifts = (list, next) => !!list && (!next || next.nights <= 30);
 export const listUrl = list => (list ? LIST_SITE + list : '');
 
 /** {name:'Anne-Marie de Wit', day:14, month:5, year:2019} → 'Anne-Marie_de_Wit/14-05-2019'. Jaar en lijstje (derde deel) zijn optioneel. */

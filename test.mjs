@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MELODY, SECONDS, renderMusic } from './site/music.js';
-import { ageText, countText, fromLocation, listUrl, nextBirthday, parseList, toSlug, DEFAULT } from './site/birthday.js';
+import { ageText, countText, fromLocation, listUrl, nextBirthday, parseList, showGifts, toSlug, DEFAULT } from './site/birthday.js';
 
 const nights = (s, now) => nextBirthday(s, now)?.nights ?? null;
 const next = (nights, age = null) => ({ nights, age });
@@ -50,6 +50,13 @@ test('verlanglijstje', () => {
   for (const bad of ['//kwaad.nl', 'https://kwaad.nl', '\\\\kwaad.nl', '"><script>', 'javascript:alert(1)']) assert.equal(read('#Piet/14-05/' + bad).list, '', bad);
   assert.equal(new URL(listUrl(read('#Piet/14-05/@kwaad.nl/..').list) || 'https://www.lijstje.nl').hostname, 'www.lijstje.nl');
   assert.equal(listUrl(''), '');
+  const shown = (...date) => showGifts('voorbeeld', nextBirthday(DEFAULT, at(...date)));
+  assert.equal(shown(2026, 11, 30, 23, 59), false); // 31 nachtjes
+  assert.equal(shown(2026, 11, 31), true); // 30 nachtjes
+  assert.equal(shown(2027, 0, 30, 23, 59), true); // de dag zelf
+  assert.equal(shown(2027, 0, 31), false);
+  assert.equal(showGifts('voorbeeld', null), true);
+  assert.equal(showGifts('', next(5)), false);
 });
 
 test('oude en kapotte links', () => {

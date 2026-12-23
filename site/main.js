@@ -1,4 +1,4 @@
-import { DEFAULT, MONTHS, ageText, countText, daysInMonth, fromLocation, listUrl, nextBirthday, parseList, toSlug, validYear } from './birthday.js';
+import { DEFAULT, MONTHS, ageText, countText, daysInMonth, fromLocation, listUrl, nextBirthday, parseList, showGifts, toSlug, validYear } from './birthday.js';
 import { createScreen } from './screen.js';
 import { createPlayer } from './music.js';
 import './cursors.js';
@@ -59,8 +59,9 @@ function render() {
   $('status').textContent = '';
   screen?.setText(state.name, count, age, party);
   if (state.list) $('gifts').href = listUrl(state.list);
-  if ($('gifts').hidden === !!state.list) {
-    $('gifts').hidden = !state.list;
+  const gifts = showGifts(state.list, next);
+  if ($('gifts').hidden === gifts) {
+    $('gifts').hidden = !gifts;
     drawButtons();
   }
   if ($('music').hidden === party) {
@@ -72,7 +73,7 @@ function render() {
 function checkList() {
   const wrong = $('list').value.trim() !== '' && !parseList($('list').value);
   $('list').setAttribute('aria-invalid', wrong);
-  $('list-note').textContent = wrong ? 'Vul een link van lijstje.nl in.' : 'Mag leeg blijven. Met een link verschijnt de knop Cadeautips.';
+  $('list-note').textContent = wrong ? 'Vul een link van lijstje.nl in.' : 'Mag leeg blijven. De knop Cadeautips verschijnt vanaf 30 nachtjes voor de verjaardag.';
 }
 
 function load() {

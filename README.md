@@ -48,7 +48,7 @@ test.mjs
 | `jipmieras.nl` | Jip, 30 januari 2023 |
 | `jipmieras.nl/#Anne-Marie_de_Wit/14-05-2019` | Eigen naam en datum (`_` = spatie), met leeftijd |
 | `jipmieras.nl/#Anne-Marie_de_Wit/14-05` | Zonder geboortejaar, dus zonder leeftijd |
-| `jipmieras.nl/#Anne-Marie/14-05-2019/voorbeeld` | Met de knop "Cadeautips" naar `lijstje.nl/voorbeeld` |
+| `jipmieras.nl/#Anne-Marie/14-05-2019/voorbeeld` | Met de knop "Cadeautips" naar `lijstje.nl/voorbeeld`, zichtbaar vanaf 30 nachtjes voor de verjaardag tot en met de dag zelf |
 | `jipmieras.nl/?feest#Anne-Marie/14-05-2019` | De verjaardag zelf vast bekijken |
 | `jipmieras.nl/#OH-SHIT-JIP`, `jipmieras.nl/?naam=Jip` | Oude vorm, alleen een naam |
 
