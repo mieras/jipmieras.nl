@@ -11,7 +11,7 @@
 | **Netlify** | team MIERAS, site `jipmieras` |
 | **CMS** | geen |
 | **Repo** | [github.com/mieras/jipmieras.nl](https://github.com/mieras/jipmieras.nl) |
-| **Notion** | TODO |
+| **Notion** | [Repo-inventaris](https://app.notion.com/p/3f037a3a207b81f6b79ce9c2c245ffca) (privé) |
 
 ## Stack
 
