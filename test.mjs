@@ -22,14 +22,14 @@ test('nachtjes', () => {
 test('tekst', () => {
   assert.equal(countText(next(1)), 'Nog 1 nachtje slapen');
   assert.equal(countText(next(2)), 'Nog 2 nachtjes slapen');
-  assert.equal(countText(next(0)), 'Hoera, vandaag jarig!');
+  assert.equal(countText(next(0)), 'Gefeliciteerd!!');
   assert.equal(countText(null), '');
 });
 
 test('leeftijd', () => {
   const age = (s, now) => ageText('Jip', nextBirthday(s, now));
   assert.equal(age(DEFAULT, at(2026, 11, 23)), 'Jip wordt 4');
-  assert.equal(age(DEFAULT, at(2027, 0, 28)), 'Jip is 4');
+  assert.equal(age(DEFAULT, at(2027, 0, 28)), '4 jaar!');
   assert.equal(age(DEFAULT, at(2027, 0, 29)), 'Jip wordt 5');
   assert.equal(age({ ...DEFAULT, year: null }, at(2026, 11, 23)), '');
   assert.equal(age({ day: 31, month: 12, year: 2026 }, at(2026, 11, 23)), ''); // nog niet geboren

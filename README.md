@@ -35,6 +35,7 @@ site/            Wordt zo gepubliceerd
   main.js        Bediening, state en delen
   birthday.js    Nachtjes tellen, link lezen en maken
   screen.js      Shader en tekst op het scherm
+  confetti.js    Confetti voor op de dag zelf
   cursors.js     Pixel-cursors
 test.mjs
 ```
@@ -46,6 +47,7 @@ test.mjs
 | `jipmieras.nl` | Jip, 28 januari 2023 |
 | `jipmieras.nl/#Anne-Marie_de_Wit/14-05-2019` | Eigen naam en datum (`_` = spatie), met leeftijd |
 | `jipmieras.nl/#Anne-Marie_de_Wit/14-05` | Zonder geboortejaar, dus zonder leeftijd |
+| `jipmieras.nl/?feest#Anne-Marie/14-05-2019` | De verjaardag zelf vast bekijken |
 | `jipmieras.nl/#OH-SHIT-JIP`, `jipmieras.nl/?naam=Jip` | Oude vorm, alleen een naam |
 
 ## Privacy en toegankelijkheid

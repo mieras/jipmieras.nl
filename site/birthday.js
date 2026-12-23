@@ -24,13 +24,13 @@ export function nextBirthday({ day, month, year: born }, now = new Date()) {
 export function countText(next) {
   if (!next) return '';
   const n = next.nights;
-  if (n === 0) return 'Hoera, vandaag jarig!';
+  if (n === 0) return 'Gefeliciteerd!!';
   return `Nog ${n} ${n === 1 ? 'nachtje' : 'nachtjes'} slapen`;
 }
 
 export function ageText(name, next) {
   if (!next?.age) return '';
-  return `${name} ${next.nights === 0 ? 'is' : 'wordt'} ${next.age}`.trim();
+  return next.nights === 0 ? `${next.age} jaar!` : `${name} wordt ${next.age}`.trim();
 }
 
 /** {name:'Anne-Marie de Wit', day:14, month:5, year:2019} → 'Anne-Marie_de_Wit/14-05-2019'. Het jaar is optioneel. */

@@ -1,4 +1,5 @@
 // WebGL2-scherm: de VHS-shader plus een tekst-texture met naam en aantal nachtjes.
+import { createConfetti } from './confetti.js';
 
 const VS = `#version 300 es
 in vec2 p;out vec2 vUv;void main(){vUv=p*.5+.5;gl_Position=vec4(p,0,1);}`;
@@ -6,7 +7,8 @@ in vec2 p;out vec2 vUv;void main(){vUv=p*.5+.5;gl_Position=vec4(p,0,1);}`;
 const FS = `#version 300 es
 precision highp float;
 in vec2 vUv;out vec4 o;
-uniform sampler2D uText;
+uniform sampler2D uText,uConfetti;
+uniform bool uParty;
 uniform vec2 uRes;
 uniform float uTime,uWave,uGlitch,uCrt,uGrain,uHue,uPix;
 uniform vec3 uClicks[8];
@@ -90,8 +92,11 @@ vec3 scene(vec2 p,float asp){
     col=mix(col,band(s),a*bmask(s));
   }
 
-  // 6. tekst: staat stil, gloed + donkere outline + doorschijnende vulling
   vec2 tu=p/vec2(asp,1.)+.5;
+  // confetti: achter de tekst, zodat die leesbaar blijft (premultiplied alpha)
+  if(uParty){vec4 k=texture(uConfetti,tu);col=col*(1.-k.a)+k.rgb;}
+
+  // 6. tekst: staat stil, gloed + donkere outline + doorschijnende vulling
   vec4 tx=texture(uText,tu);
   float glo=textureLod(uText,tu,4.).g+textureLod(uText,tu,6.).g*1.5;
   col=mix(col,ORA,clamp(glo*(.35+spike*.6),0.,.5));
@@ -163,7 +168,7 @@ void main(){
 
 const FAM = '"Geist Pixel",ui-monospace,"Courier New",monospace';
 const LABEL = 'PAS AAN', LABEL_Y = .8; // hoogte onder het midden, 1 = onderrand
-const UNIFORMS = ['uRes', 'uTime', 'uWave', 'uGlitch', 'uCrt', 'uGrain', 'uHue', 'uPix', 'uText', 'uClicks'];
+const UNIFORMS = ['uRes', 'uTime', 'uWave', 'uGlitch', 'uCrt', 'uGrain', 'uHue', 'uPix', 'uText', 'uClicks', 'uConfetti', 'uParty'];
 
 /** @param {() => {speed,wave,glitch,grain,crt,pix}} getSettings  Geeft null terug zonder WebGL2. */
 export function createScreen(cv, getSettings) {
@@ -194,14 +199,25 @@ export function createScreen(cv, getSettings) {
 
   // Tekst-texture: outline in rood kanaal, vulling in groen
   const tc = document.createElement('canvas'), tx = tc.getContext('2d');
-  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+  const texture = unit => {
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  };
+  // Unit 1: confetti, alleen gevuld op de dag zelf
+  const confetti = createConfetti();
+  texture(1);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  // Unit 0: tekst
+  texture(0);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
 
-  let name = '', count = '', age = '', framed = false;
+  let name = '', count = '', age = '', framed = false, party = false;
 
   // Grootste lettergrootte die binnen maxW past, met een bovengrens
   function fit(text, maxSize, maxW) {
@@ -223,7 +239,16 @@ export function createScreen(cv, getSettings) {
     const big = fit(name || ' ', H * .15, W * (W < H ? .8 : .62));
     line(name, big, H * .5);
 
-    if (count) {
+    if (party) {
+      // Felicitatie boven de naam, leeftijd eronder
+      const size = fit(count, H * .1, W * .8);
+      tx.fillStyle = '#f00';
+      line(count, size, H * .5 - big * .5 - size * .9);
+      if (age) {
+        const small = fit(age, Math.max(30, H * .07), W * .8);
+        line(age, small, H * .5 + big * .5 + small * 1.1);
+      }
+    } else if (count) {
       // Klein, dus massief donker (alleen het outline-kanaal): leesbaar op alle kleuren.
       tx.fillStyle = '#f00';
       // Op een staand scherm over twee regels, anders wordt de tekst te klein
@@ -250,6 +275,7 @@ export function createScreen(cv, getSettings) {
       tx.fillRect(x0 + fw - p, y0 + p, p, fh - 2 * p);
     }
 
+    gl.activeTexture(gl.TEXTURE0);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tc);
     gl.generateMipmap(gl.TEXTURE_2D);
   }
@@ -261,6 +287,7 @@ export function createScreen(cv, getSettings) {
     if (cv.width === w && cv.height === h) return;
     cv.width = w; cv.height = h;
     gl.viewport(0, 0, w, h);
+    confetti.resize(w, h);
     drawText();
   }
   new ResizeObserver(resize).observe(cv);
@@ -273,7 +300,10 @@ export function createScreen(cv, getSettings) {
   const screen = {
     playing: true,
     hue: 0,
-    setText(n, c, a) {
+    /** Met isParty verschijnt c als felicitatie boven de naam en valt er confetti. */
+    setText(n, c, a, isParty) {
+      if (isParty && !party) { confetti.burst(.25, .35); confetti.burst(.75, .35); }
+      party = isParty;
       name = n.toLocaleUpperCase('nl'); count = c.toLocaleUpperCase('nl'); age = a.toLocaleUpperCase('nl');
       drawText();
     },
@@ -300,6 +330,7 @@ export function createScreen(cv, getSettings) {
         const f = 1 + k * (x * x + y * y);
         x *= f * .5 * r.width / r.height; y *= f * .5;
       }
+      if (party) confetti.burst(x * cv.height / cv.width + .5, .5 - y);
       clicks.set([x, y, t], next * 3);
       next = (next + 1) % 8;
     },
@@ -307,8 +338,16 @@ export function createScreen(cv, getSettings) {
 
   requestAnimationFrame(function frame(now) {
     const s = getSettings();
-    if (screen.playing) t += Math.min(.1, (now - last) / 1000) * s.speed;
+    const dt = screen.playing ? Math.min(.1, (now - last) / 1000) * s.speed : 0;
+    t += dt;
     last = now;
+    if (party) {
+      confetti.step(dt * 60);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, confetti.canvas);
+    }
+    gl.uniform1i(U.uParty, party);
+    gl.uniform1i(U.uConfetti, 1);
     gl.uniform2f(U.uRes, cv.width, cv.height);
     gl.uniform1f(U.uTime, t);
     gl.uniform1f(U.uWave, s.wave);
