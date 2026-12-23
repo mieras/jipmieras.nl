@@ -1,5 +1,6 @@
 import { DEFAULT, MONTHS, ageText, countText, daysInMonth, fromLocation, nextBirthday, toSlug, validYear } from './birthday.js';
 import { createScreen } from './screen.js';
+import { createPlayer } from './music.js';
 import './cursors.js';
 
 const $ = id => document.getElementById(id);
@@ -8,6 +9,24 @@ const SLIDERS = ['speed', 'wave', 'glitch', 'grain', 'crt', 'pix'];
 const cv = $('c');
 const screen = createScreen(cv, () => Object.fromEntries(SLIDERS.map(id => [id, +$(id).value])));
 if (!screen) document.documentElement.classList.add('no-gl');
+
+// ── Knoppen in het tv-beeld: de tekst staat in het canvas, de echte knop ligt er onzichtbaar overheen ──
+const tvButtons = () => [$('music'), $('open')].filter(b => !b.hidden);
+function drawButtons() {
+  screen?.setLabels(tvButtons().map(b => ({
+    text: b.textContent,
+    framed: b.matches(':hover, :focus-visible') || (b.id === 'open' && $('settings').matches(':popover-open')),
+  })));
+}
+
+// ── Muziek, alleen op de dag zelf ──
+const player = createPlayer();
+function setMusic(on) {
+  on ? player.start() : player.stop();
+  $('music').textContent = on ? 'Stop muziek' : 'Speel muziek';
+  drawButtons();
+}
+$('music').addEventListener('click', () => setMusic(!player.playing));
 
 // ── Naam en verjaardag ──
 let state = fromLocation(location);
@@ -39,6 +58,10 @@ function render() {
   $('url').value = pageUrl();
   $('status').textContent = '';
   screen?.setText(state.name, count, age, party);
+  if ($('music').hidden === party) {
+    $('music').hidden = !party;
+    setMusic(false);
+  }
 }
 
 function load() {
@@ -103,15 +126,19 @@ if (screen) {
   cv.addEventListener('keydown', e => {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ripple(); }
   });
-  // De onzichtbare knop volgt de tekst in het beeld; de kromming hangt af van CRT
-  const placeButton = () => $('tv').style.setProperty('--label', screen.labelTop());
-  $('crt').addEventListener('input', placeButton);
-  placeButton();
+  // De onzichtbare knoppen volgen de tekst in het beeld; de kromming hangt af van CRT
+  screen.onlayout = () => screen.labelPositions().forEach(({ x, y }, i) => {
+    tvButtons()[i].style.setProperty('--x', x);
+    tvButtons()[i].style.setProperty('--y', y);
+  });
+  $('crt').addEventListener('input', screen.onlayout);
 
   // Kader in het beeld bij hover, toetsenbordfocus en zolang het paneel open is
-  const updateFrame = () => screen.setFrame($('open').matches(':hover, :focus-visible') || $('settings').matches(':popover-open'));
-  for (const type of ['pointerenter', 'pointerleave', 'focus', 'blur']) $('open').addEventListener(type, updateFrame);
-  $('settings').addEventListener('toggle', updateFrame);
+  for (const id of ['open', 'music']) {
+    for (const type of ['pointerenter', 'pointerleave', 'focus', 'blur']) $(id).addEventListener(type, drawButtons);
+  }
+  $('settings').addEventListener('toggle', drawButtons);
+  drawButtons();
 
   $('play').addEventListener('click', () => setPlay(!screen.playing));
   $('shuffle').addEventListener('click', () => { screen.hue = Math.random() * 6.2832; });

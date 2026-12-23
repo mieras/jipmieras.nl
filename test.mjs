@@ -1,6 +1,7 @@
 // node --test test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { MELODY, SECONDS, renderMusic } from './site/music.js';
 import { ageText, countText, fromLocation, nextBirthday, toSlug, DEFAULT } from './site/birthday.js';
 
 const nights = (s, now) => nextBirthday(s, now)?.nights ?? null;
@@ -50,4 +51,29 @@ test('oude en kapotte links', () => {
   assert.equal(read('#Piet/14-05-9999').year, null);
   assert.equal(read('#Piet/31-02').day, null);
   assert.equal(read('#%E0%A4%A/01-02').day, 1);
+});
+
+test('muziek', () => {
+  const rate = 32000, out = renderMusic(rate);
+  assert.equal(out.length, Math.round(SECONDS * rate));
+  let peak = 0, sum = 0;
+  for (const v of out) { assert.ok(Number.isFinite(v)); peak = Math.max(peak, Math.abs(v)); sum += v; }
+  assert.ok(peak > .3 && peak < 1, `piek ${peak}`);
+  assert.ok(Math.abs(sum / out.length) < .01, 'geen gelijkspanning');
+  assert.ok(Math.abs(out[0] - out.at(-1)) < .3, 'geen plop bij het herhalen');
+
+  // Elke melodienoot hoort op zijn plek duidelijk sterker te zijn dan de halve tonen ernaast
+  const power = (from, freq, n = 4000) => {
+    let re = 0, im = 0;
+    for (let i = 0; i < n; i++) {
+      const w = .5 - .5 * Math.cos(2 * Math.PI * i / n), a = 2 * Math.PI * freq * i / rate;
+      re += out[from + i] * w * Math.cos(a); im += out[from + i] * w * Math.sin(a);
+    }
+    return Math.hypot(re, im);
+  };
+  for (const [beat, note] of MELODY) {
+    const from = Math.round((beat * 60 / 92 + .01) * rate), hz = n => 440 * 2 ** ((n - 69) / 12);
+    const own = power(from, hz(note));
+    assert.ok(own > 2 * power(from, hz(note + 1)) && own > 2 * power(from, hz(note - 1)), `noot ${note} op tel ${beat}`);
+  }
 });
