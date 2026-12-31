@@ -14,6 +14,7 @@ Format gebaseerd op [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/).
 - Jips verjaardag is 30 januari, niet 28 januari
 
 ### Gewijzigd
+- Naam, nachtjes en leeftijd staan nu als één blok verticaal in het midden van het tv-beeld
 - README: status op Live en link naar de Repo-inventaris
 - De rand om "Pas aan" zit nu in het tv-beeld, met storing, korrel en bolling
 
