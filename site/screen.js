@@ -230,13 +230,16 @@ export function createScreen(cv, getSettings) {
     tx.strokeText(text, x, y);
     tx.fillText(text, x, y);
   }
+  const labelY = (H, i, size, stacked) => H * (.5 + LABEL_Y / 2) - (stacked ? (labels.length - 1 - i) * size * 2.4 : 0);
   // Op een staand scherm, of als ze niet naast elkaar passen, staan de knopteksten onder elkaar
   function layoutLabels(W, H) {
     const size = Math.max(22, H * .04), gap = size * 2.6;
     tx.font = `400 ${size}px ${FAM}`;
     const widths = labels.map(l => tx.measureText(l.text).width);
     const total = widths.reduce((a, b) => a + b, 0) + gap * (labels.length - 1);
-    return { size, gap, widths, total, stacked: W < H || total > W * .85 };
+    const stacked = W < H || total > W * .85;
+    const top = labelY(H, 0, size, stacked) - size * .95; // bovenkant van het kader om de bovenste knop
+    return { size, gap, widths, total, stacked, top };
   }
   function drawLabels(W, H, { size, gap, widths, total, stacked }) {
     tx.font = `400 ${size}px ${FAM}`;
@@ -245,7 +248,7 @@ export function createScreen(cv, getSettings) {
     labels.forEach((l, i) => {
       const w = widths[i];
       const cx = stacked ? W / 2 : left + w / 2;
-      const y = H * (.5 + LABEL_Y / 2) - (stacked ? (labels.length - 1 - i) * size * 2.4 : 0);
+      const y = labelY(H, i, size, stacked);
       left += w + gap;
       l.x = cx / W * 2 - 1; l.y = y / H * 2 - 1; // -1..1, voor labelPositions
       line(l.text, size, y, cx);
@@ -264,32 +267,42 @@ export function createScreen(cv, getSettings) {
     const W = tc.width = cv.width, H = tc.height = cv.height;
     tx.fillStyle = '#000'; tx.fillRect(0, 0, W, H);
     tx.textAlign = 'center'; tx.textBaseline = 'middle'; tx.lineJoin = 'miter';
-    tx.strokeStyle = '#f00'; tx.fillStyle = '#0f0';
+    tx.strokeStyle = '#f00';
 
-    // Elke extra knop onder elkaar schuift de tekst een stukje omhoog
-    const layout = layoutLabels(W, H);
-    const mid = H * (.5 - (layout.stacked ? Math.max(0, labels.length - 1) * .05 : 0));
+    // Regels met hun hoogte ten opzichte van de naam
     const big = fit(name || ' ', H * .15, W * (W < H ? .8 : .62));
-    line(name, big, mid);
-
+    const rows = [{ text: name, size: big, y: 0, fill: '#0f0' }];
+    // Klein, dus massief donker (alleen het outline-kanaal): leesbaar op alle kleuren.
+    const add = (text, size, y) => rows.push({ text, size, y, fill: '#f00' });
     if (party) {
       // Felicitatie boven de naam, leeftijd eronder
       const size = fit(count, H * .1, W * .8);
-      tx.fillStyle = '#f00';
-      line(count, size, mid - big * .5 - size * .9);
+      add(count, size, -big * .5 - size * .9);
       if (age) {
         const small = fit(age, Math.max(30, H * .07), W * .8);
-        line(age, small, mid + big * .5 + small * 1.1);
+        add(age, small, big * .5 + small * 1.1);
       }
     } else if (count) {
-      // Klein, dus massief donker (alleen het outline-kanaal): leesbaar op alle kleuren.
-      tx.fillStyle = '#f00';
       // Op een staand scherm over twee regels, anders wordt de tekst te klein
       const cut = W < H ? count.indexOf(' ', count.length / 3) : -1;
       const lines = cut > 0 ? [count.slice(0, cut), count.slice(cut + 1)] : [count];
       if (age) lines.push(age);
       const size = Math.min(...lines.map(l => fit(l, Math.max(26, H * .055), W * .8)));
-      lines.forEach((l, i) => line(l, size, mid + big * .5 + size * (1.3 + i * 1.3)));
+      lines.forEach((l, i) => add(l, size, big * .5 + size * (1.3 + i * 1.3)));
+    }
+
+    // Het hele blok in het midden, gemeten op de letters zelf; alleen hoger als het anders de knoppen raakt
+    const edges = rows.filter(r => r.text).map(r => {
+      tx.font = `400 ${r.size}px ${FAM}`;
+      const m = tx.measureText(r.text);
+      return [r.y - m.actualBoundingBoxAscent, r.y + m.actualBoundingBoxDescent];
+    });
+    const top = Math.min(...edges.map(e => e[0])), bottom = Math.max(...edges.map(e => e[1]));
+    const layout = layoutLabels(W, H);
+    const mid = Math.min((H - top - bottom) / 2, layout.top - layout.size * 1.5 - bottom);
+    for (const r of rows) {
+      tx.fillStyle = r.fill;
+      line(r.text, r.size, mid + r.y);
     }
     drawLabels(W, H, layout);
 
